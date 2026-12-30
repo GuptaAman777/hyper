@@ -1,0 +1,112 @@
+// Hyper design tokens — calm, high-contrast Linear/Raycast-inspired neutral palette.
+// Single disciplined electric blue accent. Zero neon gradients or decorative glow blobs.
+export global Palette {
+    in-out property <bool> dark: true;
+
+    // Neutral layered surfaces
+    out property <color> bg: dark ? #0C0D10 : #F5F6F8;
+    out property <color> sidebar: dark ? #111216 : #FFFFFF;
+    out property <color> surface: dark ? #16181D : #FFFFFF;
+    out property <color> surface-subtle: dark ? #121419 : #F8F9FB;
+    out property <color> surface-hover: dark ? #1E2027 : #F0F2F6;
+    out property <color> surface-active: dark ? #252832 : #E6E9F0;
+    out property <color> input-bg: dark ? #0E0F13 : #FFFFFF;
+
+    // Crisp hairline borders
+    out property <color> border: dark ? #23262F : #E2E5EC;
+    out property <color> border-subtle: dark ? #1C1E25 : #ECEEF3;
+    out property <color> border-strong: dark ? #323643 : #CBD1DC;
+
+    // Typography — guaranteed >= 4.5:1 body & muted contrast on dark/light bases
+    out property <color> text-primary: dark ? #F2F4F7 : #101828;
+    out property <color> text-secondary: dark ? #A0A6B4 : #475467;
+    out property <color> text-muted: dark ? #788092 : #667085;
+
+    // Single disciplined architectural accent
+    out property <color> accent: dark ? #3B82F6 : #2563EB;
+    out property <color> accent-hover: dark ? #5593F7 : #1D4ED8;
+    out property <color> accent-pressed: dark ? #2F6FE0 : #1E40AF;
+    out property <color> accent-soft: dark ? #3B82F61A : #2563EB12;
+    out property <color> accent-border: dark ? #3B82F655 : #2563EB40;
+    out property <color> on-accent: #FFFFFF;
+
+    // Semantic statuses
+    out property <color> success: dark ? #22C55E : #16A34A;
+    out property <color> success-soft: dark ? #22C55E1A : #16A34A12;
+    out property <color> success-border: dark ? #22C55E40 : #16A34A30;
+    out property <color> warning: dark ? #EAB308 : #CA8A04;
+    out property <color> warning-soft: dark ? #EAB3081A : #CA8A0412;
+    out property <color> warning-border: dark ? #EAB30840 : #CA8A0430;
+    out property <color> danger: dark ? #EF4444 : #DC2626;
+    out property <color> danger-soft: dark ? #EF44441A : #DC262612;
+    out property <color> danger-border: dark ? #EF444440 : #DC262630;
+}
+
+export struct PlaylistItemData {
+    index: int,
+    title: string,
+    duration: string,
+    uploader: string,
+}
+
+export struct QueueItemData {
+    id: string,
+    item-index: int,
+    title: string,
+    uploader: string,
+    format-label: string,
+    status-label: string,
+    status-kind: string, // "queued" | "active" | "post" | "paused" | "completed" | "failed" | "cancelled"
+    progress: float,     // 0.0..1.0
+    percent-text: string,
+    speed-text: string,
+    eta-text: string,
+    bytes-text: string,
+    error-message: string,
+    can-pause: bool,
+    can-resume: bool,
+    can-retry: bool,
+    can-cancel: bool,
+    can-reveal: bool,
+    has-thumb: bool,
+    thumb: image,
+}
+
+export struct QueueEntryData {
+    is-group: bool,
+    key: string,         // job id (single) or group id (playlist)
+    title: string,
+    subtitle: string,
+    status-label: string,
+    status-kind: string,
+    progress: float,
+    percent-text: string,
+    speed-text: string,
+    eta-text: string,
+    bytes-text: string,
+    error-message: string,
+    total-count: int,
+    completed-count: int,
+    expanded: bool,
+    can-pause: bool,
+    can-resume: bool,
+    can-retry: bool,
+    can-cancel: bool,
+    can-reveal: bool,
+    has-thumb: bool,
+    thumb: image,
+    children: [QueueItemData],
+}
+
+export struct HistoryItemData {
+    id: string,
+    url: string,
+    title: string,
+    uploader: string,
+    format-label: string,
+    size-text: string,
+    timestamp-text: string,
+    is-completed: bool,
+    error-message: string,
+    can-open: bool,
+}

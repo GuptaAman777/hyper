@@ -1,0 +1,574 @@
+import { Palette } from "theme.slint";
+import {
+    IconCheck,
+    IconAlert,
+    IconX,
+    IconSun,
+    IconMoon,
+    IconDownload,
+    IconLink,
+    IconSearch,
+    IconClipboard,
+    IconFolder,
+    IconPlay,
+    IconPause,
+    IconRefresh,
+    IconTrash,
+    IconExternal,
+    IconPlus,
+    IconMinus,
+} from "icons.slint";
+
+// ==================== COMPACT ORBITING SPINNER ====================
+export component HyperSpinner inherits Rectangle {
+    in property <length> size: 15px;
+    in property <color> tint: Palette.accent;
+
+    width: size;
+    height: size;
+    background: transparent;
+
+    property <angle> phase: mod(animation-tick() / 850ms, 1.0) * 360deg;
+    property <length> radius: size * 0.34;
+    property <length> cx: size / 2;
+    property <length> cy: size / 2;
+
+    for idx in [0, 1, 2, 3, 4, 5] : Rectangle {
+        property <angle> a: root.phase + idx * 60deg;
+        property <length> dot-s: size * (0.14 + (idx / 5.0) * 0.10);
+        width: dot-s;
+        height: dot-s;
+        border-radius: dot-s / 2;
+        x: root.cx + root.radius * cos(a) - dot-s / 2;
+        y: root.cy + root.radius * sin(a) - dot-s / 2;
+        background: root.tint;
+        opacity: 0.2 + (idx / 5.0) * 0.8;
+    }
+}
+
+// ==================== SHIMMER SKELETON BAR ====================
+export component SkeletonBar inherits Rectangle {
+    border-radius: 5px;
+    background: Palette.surface-hover;
+    clip: true;
+
+    Rectangle {
+        property <float> p: mod(animation-tick() / 1300ms, 1.0);
+        y: 0;
+        height: parent.height;
+        width: parent.width * 0.4;
+        x: (parent.width * 1.55) * p - parent.width * 0.45;
+        background: @linear-gradient(90deg, #FFFFFF00 0%, Palette.dark ? #FFFFFF12 : #1018280D 50%, #FFFFFF00 100%);
+    }
+}
+
+// ==================== CLEAN SINGLE-LEVEL TEXT INPUT ====================
+export component HyperInput inherits Rectangle {
+    in-out property <string> text;
+    in property <string> placeholder: "";
+    in property <string> leading-icon: ""; // "link" | "search" | ""
+    in property <bool> show-clear: false;
+    in property <length> font-s: 13px;
+    callback accepted(string);
+    callback edited(string);
+
+    height: 40px;
+    border-radius: 8px;
+    background: Palette.input-bg;
+    border-width: 1px;
+    border-color: input.has-focus ? Palette.accent : Palette.border;
+
+    animate border-color { duration: 130ms; easing: cubic-bezier(0.22, 1, 0.36, 1); }
+
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 8px;
+        spacing: 9px;
+
+        if root.leading-icon == "link" : VerticalLayout {
+            alignment: center;
+            IconLink {
+                icon-size: 15px;
+                icon-color: input.has-focus ? Palette.accent : Palette.text-muted;
+            }
+        }
+        if root.leading-icon == "search" : VerticalLayout {
+            alignment: center;
+            IconSearch {
+                icon-size: 14px;
+                icon-color: input.has-focus ? Palette.accent : Palette.text-muted;
+            }
+        }
+
+        Rectangle {
+            horizontal-stretch: 1;
+            clip: true;
+
+            if root.text == "" : Text {
+                x: 0;
+                width: parent.width;
+                height: parent.height;
+                text: root.placeholder;
+                color: Palette.text-muted;
+                font-size: root.font-s;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+
+            input := TextInput {
+                x: 0;
+                width: parent.width;
+                height: parent.height;
+                text <=> root.text;
+                color: Palette.text-primary;
+                font-size: root.font-s;
+                vertical-alignment: center;
+                single-line: true;
+                selection-background-color: Palette.accent-soft;
+                selection-foreground-color: Palette.text-primary;
+                accepted => { root.accepted(self.text); }
+                edited => { root.edited(self.text); }
+            }
+        }
+
+        if root.show-clear && root.text != "" : VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 22px;
+                height: 22px;
+                border-radius: 5px;
+                background: clr-ta.has-hover ? Palette.surface-hover : transparent;
+                animate background { duration: 100ms; }
+
+                clr-ta := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => {
+                        root.text = "";
+                        root.edited("");
+                    }
+                }
+                IconX {
+                    icon-size: 12px;
+                    icon-color: clr-ta.has-hover ? Palette.text-primary : Palette.text-muted;
+                    x: (parent.width - self.width) / 2;
+                    y: (parent.height - self.height) / 2;
+                }
+            }
+        }
+    }
+}
+
+// ==================== PRIMARY BUTTON (NATURAL FIXED WIDTH) ====================
+export component PrimaryButton inherits Rectangle {
+    in property <string> label;
+    in property <string> icon: ""; // "download" | "search" | ""
+    in property <bool> enabled: true;
+    in property <bool> busy: false;
+    callback clicked();
+
+    horizontal-stretch: 0;
+    height: 38px;
+    border-radius: 8px;
+    background: !enabled
+        ? Palette.surface-hover
+        : (ta.pressed ? Palette.accent-pressed
+        : (ta.has-hover ? Palette.accent-hover : Palette.accent));
+    border-width: 1px;
+    border-color: enabled ? transparent : Palette.border;
+
+    animate background, border-color { duration: 120ms; easing: cubic-bezier(0.22, 1, 0.36, 1); }
+
+    ta := TouchArea {
+        enabled: root.enabled && !root.busy;
+        mouse-cursor: root.enabled ? pointer : default;
+        clicked => { root.clicked(); }
+    }
+
+    HorizontalLayout {
+        padding-left: 16px;
+        padding-right: 16px;
+        alignment: center;
+        spacing: 7px;
+
+        if root.busy : VerticalLayout {
+            alignment: center;
+            HyperSpinner { size: 14px; tint: Palette.on-accent; }
+        }
+        if !root.busy && root.icon == "download" : VerticalLayout {
+            alignment: center;
+            IconDownload {
+                icon-size: 14px;
+                icon-color: enabled ? Palette.on-accent : Palette.text-muted;
+            }
+        }
+        if !root.busy && root.icon == "search" : VerticalLayout {
+            alignment: center;
+            IconSearch {
+                icon-size: 14px;
+                icon-color: enabled ? Palette.on-accent : Palette.text-muted;
+            }
+        }
+
+        Text {
+            text: root.busy ? "Inspecting…" : root.label;
+            color: enabled ? Palette.on-accent : Palette.text-muted;
+            font-size: 13px;
+            font-weight: 600;
+            vertical-alignment: center;
+        }
+    }
+}
+
+// ==================== SECONDARY BUTTON (NATURAL FIXED WIDTH) ====================
+export component SecondaryButton inherits Rectangle {
+    in property <string> label;
+    in property <string> icon: ""; // "clipboard" | "folder" | "play" | "pause" | "refresh" | "trash" | "x" | "external" | "plus" | "minus" | ""
+    in property <bool> enabled: true;
+    in property <bool> danger: false;
+    in property <bool> compact: false;
+    in property <bool> ghost: false;
+    callback clicked();
+
+    horizontal-stretch: 0;
+    height: compact ? 28px : 38px;
+    border-radius: compact ? 6px : 8px;
+    background: ta.pressed && enabled
+        ? (danger ? Palette.danger-soft : Palette.surface-active)
+        : (ta.has-hover && enabled
+            ? (danger ? Palette.danger-soft : Palette.surface-hover)
+            : (ghost ? transparent : Palette.surface));
+    border-width: ghost ? 0px : 1px;
+    border-color: ta.has-hover && enabled
+        ? (danger ? Palette.danger-border : Palette.border-strong)
+        : Palette.border;
+    opacity: enabled ? 1.0 : 0.45;
+
+    animate background, border-color, opacity { duration: 120ms; easing: cubic-bezier(0.22, 1, 0.36, 1); }
+
+    ta := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: root.enabled ? pointer : default;
+        clicked => { root.clicked(); }
+    }
+
+    HorizontalLayout {
+        padding-left: label == "" ? 7px : (compact ? 10px : 14px);
+        padding-right: label == "" ? 7px : (compact ? 10px : 14px);
+        alignment: center;
+        spacing: 6px;
+
+        property <color> fg: danger ? Palette.danger : (ghost ? Palette.text-secondary : Palette.text-primary);
+        property <length> isz: compact ? 13px : 14px;
+
+        if root.icon == "clipboard" : VerticalLayout { alignment: center; IconClipboard { icon-size: isz; icon-color: fg; } }
+        if root.icon == "folder" : VerticalLayout { alignment: center; IconFolder { icon-size: isz; icon-color: fg; } }
+        if root.icon == "play" : VerticalLayout { alignment: center; IconPlay { icon-size: isz; icon-color: fg; } }
+        if root.icon == "pause" : VerticalLayout { alignment: center; IconPause { icon-size: isz; icon-color: fg; } }
+        if root.icon == "refresh" : VerticalLayout { alignment: center; IconRefresh { icon-size: isz; icon-color: fg; } }
+        if root.icon == "trash" : VerticalLayout { alignment: center; IconTrash { icon-size: isz; icon-color: fg; } }
+        if root.icon == "x" : VerticalLayout { alignment: center; IconX { icon-size: isz; icon-color: fg; } }
+        if root.icon == "external" : VerticalLayout { alignment: center; IconExternal { icon-size: isz; icon-color: fg; } }
+        if root.icon == "plus" : VerticalLayout { alignment: center; IconPlus { icon-size: isz; icon-color: fg; } }
+        if root.icon == "minus" : VerticalLayout { alignment: center; IconMinus { icon-size: isz; icon-color: fg; } }
+
+        if root.label != "" : Text {
+            text: root.label;
+            color: fg;
+            font-size: compact ? 12px : 13px;
+            font-weight: 500;
+            vertical-alignment: center;
+        }
+    }
+}
+
+// ==================== SEGMENTED OPTION CHIP ====================
+export component SegmentButton inherits Rectangle {
+    in property <string> label;
+    in property <bool> selected;
+    callback clicked();
+
+    horizontal-stretch: 0;
+    height: 30px;
+    border-radius: 6px;
+    background: selected
+        ? Palette.surface-active
+        : (ta.has-hover ? Palette.surface-hover : transparent);
+    border-width: 1px;
+    border-color: selected ? Palette.border-strong : transparent;
+
+    animate background, border-color { duration: 130ms; easing: cubic-bezier(0.22, 1, 0.36, 1); }
+
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 12px;
+        alignment: center;
+
+        Text {
+            text: root.label;
+            color: selected ? Palette.text-primary : (ta.has-hover ? Palette.text-primary : Palette.text-secondary);
+            font-size: 12px;
+            font-weight: selected ? 600 : 500;
+            vertical-alignment: center;
+        }
+    }
+}
+
+// ==================== ANIMATED TOGGLE SWITCH ====================
+export component ToggleSwitch inherits Rectangle {
+    in property <bool> checked;
+    in property <string> label;
+    callback toggled(bool);
+
+    horizontal-stretch: 0;
+    height: 28px;
+    background: transparent;
+
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.toggled(!root.checked); }
+    }
+
+    HorizontalLayout {
+        spacing: 9px;
+        alignment: start;
+
+        VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 34px;
+                height: 19px;
+                border-radius: 9.5px;
+                background: root.checked ? Palette.accent : Palette.surface-active;
+                border-width: 1px;
+                border-color: root.checked ? Palette.accent : Palette.border-strong;
+
+                animate background, border-color { duration: 150ms; easing: cubic-bezier(0.22, 1, 0.36, 1); }
+
+                Rectangle {
+                    width: ta.pressed ? 15px : 13px;
+                    height: 13px;
+                    y: 2px;
+                    x: root.checked ? (parent.width - self.width - 2px) : 2px;
+                    border-radius: 6.5px;
+                    background: #FFFFFF;
+
+                    animate x, width { duration: 150ms; easing: cubic-bezier(0.22, 1, 0.36, 1); }
+                }
+            }
+        }
+
+        if root.label != "" : Text {
+            text: root.label;
+            color: root.checked ? Palette.text-primary : Palette.text-secondary;
+            font-size: 12.5px;
+            font-weight: 500;
+            vertical-alignment: center;
+        }
+    }
+}
+
+// ==================== COMPACT THEME ICON TOGGLE ====================
+export component ThemeToggle inherits Rectangle {
+    in property <bool> dark;
+    callback switched(bool);
+
+    width: 60px;
+    height: 30px;
+    border-radius: 7px;
+    background: Palette.surface-subtle;
+    border-width: 1px;
+    border-color: Palette.border;
+
+    // Sliding active thumb
+    Rectangle {
+        y: 3px;
+        x: root.dark ? 3px : 31px;
+        width: 26px;
+        height: 22px;
+        border-radius: 4.5px;
+        background: Palette.surface-active;
+        border-width: 1px;
+        border-color: Palette.border-strong;
+
+        animate x { duration: 180ms; easing: cubic-bezier(0.22, 1, 0.36, 1); }
+    }
+
+    HorizontalLayout {
+        padding: 3px;
+        spacing: 2px;
+
+        Rectangle {
+            width: 26px;
+            TouchArea {
+                mouse-cursor: pointer;
+                clicked => { root.switched(true); }
+            }
+            IconMoon {
+                icon-size: 13px;
+                icon-color: root.dark ? Palette.text-primary : Palette.text-muted;
+                x: (parent.width - self.width) / 2;
+                y: (parent.height - self.height) / 2;
+            }
+        }
+        Rectangle {
+            width: 26px;
+            TouchArea {
+                mouse-cursor: pointer;
+                clicked => { root.switched(false); }
+            }
+            IconSun {
+                icon-size: 13px;
+                icon-color: !root.dark ? Palette.text-primary : Palette.text-muted;
+                x: (parent.width - self.width) / 2;
+                y: (parent.height - self.height) / 2;
+            }
+        }
+    }
+}
+
+// ==================== PRECISION PROGRESS BAR ====================
+export component ProgressBar inherits Rectangle {
+    in property <float> value: 0.0; // 0.0..1.0
+    in property <string> status-kind: "active";
+
+    height: 4px;
+    border-radius: 2px;
+    background: Palette.surface-active;
+    clip: true;
+
+    Rectangle {
+        x: 0;
+        y: 0;
+        height: parent.height;
+        width: parent.width * max(0.0, min(1.0, root.value));
+        border-radius: 2px;
+        clip: true;
+        background: root.status-kind == "completed" ? Palette.success
+            : (root.status-kind == "failed" ? Palette.danger
+            : (root.status-kind == "paused" ? Palette.warning
+            : (root.status-kind == "cancelled" ? Palette.text-muted
+            : Palette.accent)));
+
+        animate width { duration: 220ms; easing: cubic-bezier(0.22, 1, 0.36, 1); }
+
+        if root.status-kind == "active" || root.status-kind == "post" : Rectangle {
+            property <float> p: mod(animation-tick() / 1200ms, 1.0);
+            y: 0;
+            height: parent.height;
+            width: 48px;
+            x: (parent.width + 64px) * p - 48px;
+            background: @linear-gradient(90deg, #FFFFFF00 0%, #FFFFFF55 50%, #FFFFFF00 100%);
+        }
+    }
+}
+
+// ==================== RESTRAINED STATUS PILL ====================
+export component StatusPill inherits Rectangle {
+    in property <string> text;
+    in property <string> kind: "queued";
+
+    horizontal-stretch: 0;
+    height: 22px;
+    border-radius: 5px;
+    background: kind == "completed" ? Palette.success-soft
+        : (kind == "failed" ? Palette.danger-soft
+        : (kind == "paused" ? Palette.warning-soft
+        : (kind == "active" || kind == "post" ? Palette.accent-soft
+        : Palette.surface-hover)));
+    border-width: 1px;
+    border-color: kind == "completed" ? Palette.success-border
+        : (kind == "failed" ? Palette.danger-border
+        : (kind == "paused" ? Palette.warning-border
+        : (kind == "active" || kind == "post" ? Palette.accent-border
+        : Palette.border)));
+
+    HorizontalLayout {
+        padding-left: 7px;
+        padding-right: 7px;
+        spacing: 5px;
+        alignment: center;
+
+        if kind == "active" || kind == "post" : VerticalLayout {
+            alignment: center;
+            HyperSpinner { size: 10px; tint: Palette.accent; }
+        }
+        if kind == "completed" : VerticalLayout {
+            alignment: center;
+            IconCheck { icon-size: 11px; stroke-w: 2.2px; icon-color: Palette.success; }
+        }
+
+        Text {
+            text: root.text;
+            color: kind == "completed" ? Palette.success
+                : (kind == "failed" ? Palette.danger
+                : (kind == "paused" ? Palette.warning
+                : (kind == "active" || kind == "post" ? Palette.accent
+                : Palette.text-secondary)));
+            font-size: 11px;
+            font-weight: 500;
+            vertical-alignment: center;
+        }
+    }
+}
+
+// ==================== NOTICE BANNER ====================
+export component NoticeBanner inherits Rectangle {
+    in property <string> title;
+    in property <string> message;
+    in property <bool> is-error: true;
+    callback dismissed();
+
+    border-radius: 8px;
+    background: is-error ? Palette.danger-soft : Palette.accent-soft;
+    border-width: 1px;
+    border-color: is-error ? Palette.danger-border : Palette.accent-border;
+
+    HorizontalLayout {
+        padding: 12px;
+        padding-left: 14px;
+        spacing: 11px;
+
+        VerticalLayout {
+            alignment: start;
+            padding-top: 2px;
+            IconAlert {
+                icon-size: 15px;
+                icon-color: is-error ? Palette.danger : Palette.accent;
+            }
+        }
+
+        VerticalLayout {
+            spacing: 2px;
+            horizontal-stretch: 1;
+
+            if root.title != "" : Text {
+                text: root.title;
+                color: is-error ? Palette.danger : Palette.accent;
+                font-size: 12.5px;
+                font-weight: 600;
+            }
+
+            Text {
+                text: root.message;
+                color: Palette.text-primary;
+                font-size: 12px;
+                wrap: word-wrap;
+            }
+        }
+
+        VerticalLayout {
+            alignment: center;
+            SecondaryButton {
+                label: "Dismiss";
+                compact: true;
+                ghost: true;
+                clicked => { root.dismissed(); }
+            }
+        }
+    }
+}

@@ -1,0 +1,26 @@
+[package]
+name = "hyper-app"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+build = "build.rs"
+
+[[bin]]
+name = "hyper"
+path = "src/main.rs"
+
+[dependencies]
+arboard.workspace = true
+chrono.workspace = true
+hyper-core.workspace = true
+hyper-engine.workspace = true
+hyper-storage.workspace = true
+open.workspace = true
+rfd.workspace = true
+slint.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+
+[build-dependencies]
+slint-build.workspace = true
